@@ -166,6 +166,28 @@ describe( 'the Categories store refresh', () => {
 			'One loaded',
 		] );
 	} );
+
+	it( 'drops an answer that a later refresh of the same row overtook', async () => {
+		const store = useCategoriesStore();
+		let answer: ( items: CategoryItem[] ) => void = () => undefined;
+
+		store.items = [ category( 1, 'One' ) ];
+		categoriesApi.fetchCategoriesById
+			.mockReturnValueOnce(
+				new Promise( ( resolve ) => ( answer = resolve ) )
+			)
+			.mockResolvedValueOnce( [ category( 1, 'One newer' ) ] );
+
+		const first = store.refresh( [ 1 ] );
+
+		await store.refresh( [ 1 ] );
+		answer( [ category( 1, 'One stale' ) ] );
+		await first;
+
+		expect( store.items.map( ( item ) => item.name ) ).toEqual( [
+			'One newer',
+		] );
+	} );
 } );
 
 describe( 'the Tags store refresh', () => {
@@ -237,5 +259,27 @@ describe( 'the Tags store refresh', () => {
 		await expect( store.refresh( [ 1 ] ) ).resolves.toBeUndefined();
 
 		expect( store.error ).toBe( 'Offline' );
+	} );
+
+	it( 'drops an answer that a later refresh of the same row overtook', async () => {
+		const store = useTagsStore();
+		let answer: ( items: TagItem[] ) => void = () => undefined;
+
+		store.items = [ tag( 1, 'one' ) ];
+		tagsApi.fetchTagsById
+			.mockReturnValueOnce(
+				new Promise( ( resolve ) => ( answer = resolve ) )
+			)
+			.mockResolvedValueOnce( [ tag( 1, 'one newer' ) ] );
+
+		const first = store.refresh( [ 1 ] );
+
+		await store.refresh( [ 1 ] );
+		answer( [ tag( 1, 'one stale' ) ] );
+		await first;
+
+		expect( store.items.map( ( item ) => item.name ) ).toEqual( [
+			'one newer',
+		] );
 	} );
 } );

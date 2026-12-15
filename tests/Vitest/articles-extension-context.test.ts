@@ -226,4 +226,48 @@ describe( 'refreshRows', () => {
 
 		expect( titles( store ) ).toEqual( [ 'One, reloaded' ] );
 	} );
+
+	it( 'drops an answer that a later refresh of the same row overtook', async () => {
+		const store = useArticlesStore();
+		let answer: ( value: ArticlePage ) => void = () => undefined;
+
+		store.items = [ item( 1, 'One' ) ];
+		vi.mocked( fetchRows )
+			.mockReturnValueOnce(
+				new Promise( ( resolve ) => {
+					answer = resolve;
+				} )
+			)
+			.mockResolvedValueOnce( page( [ item( 1, 'One, newer' ) ] ) );
+
+		const first = store.refreshRows( [ 1 ] );
+
+		await store.refreshRows( [ 1 ] );
+		answer( page( [ item( 1, 'One, stale' ) ] ) );
+		await first;
+
+		expect( titles( store ) ).toEqual( [ 'One, newer' ] );
+	} );
+
+	it( 'keeps both answers when two refreshes ask for different rows', async () => {
+		const store = useArticlesStore();
+		let answer: ( value: ArticlePage ) => void = () => undefined;
+
+		store.items = [ item( 1, 'One' ), item( 2, 'Two' ) ];
+		vi.mocked( fetchRows )
+			.mockReturnValueOnce(
+				new Promise( ( resolve ) => {
+					answer = resolve;
+				} )
+			)
+			.mockResolvedValueOnce( page( [ item( 2, 'Two, changed' ) ] ) );
+
+		const first = store.refreshRows( [ 1 ] );
+
+		await store.refreshRows( [ 2 ] );
+		answer( page( [ item( 1, 'One, changed' ) ] ) );
+		await first;
+
+		expect( titles( store ) ).toEqual( [ 'One, changed', 'Two, changed' ] );
+	} );
 } );

@@ -176,3 +176,44 @@ describe( 'a default visible extension column', () => {
 		expect( store.visibleColumns ).toEqual( [ 'author' ] );
 	} );
 } );
+
+describe( 'saving preferences', () => {
+	it( 'sends a save only after the one in flight settles', async () => {
+		const store = useArticlesStore();
+		let settle: ( value: unknown ) => void = () => undefined;
+
+		api.savePreferences.mockReturnValueOnce(
+			new Promise( ( resolve ) => ( settle = resolve ) )
+		);
+
+		store.setPreferences( { columns: [ 'author', 'date' ] } );
+		await vi.advanceTimersByTimeAsync( 600 );
+		store.setPreferences( { columns: [ 'author', 'acme/score' ] } );
+		await vi.advanceTimersByTimeAsync( 0 );
+
+		expect( api.savePreferences ).toHaveBeenCalledTimes( 1 );
+
+		settle( {} );
+		await vi.advanceTimersByTimeAsync( 0 );
+
+		expect( api.savePreferences ).toHaveBeenCalledTimes( 2 );
+		expect( api.savePreferences.mock.calls[ 1 ][ 0 ].columns ).toEqual( [
+			'author',
+			'acme/score',
+		] );
+		expect( api.fetchArticles ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'still sends the next save after one fails', async () => {
+		const store = useArticlesStore();
+
+		api.savePreferences.mockRejectedValueOnce( new Error( 'Offline' ) );
+
+		store.setPreferences( { columns: [ 'author', 'date' ] } );
+		await vi.advanceTimersByTimeAsync( 600 );
+		store.setPreferences( { columns: [ 'author' ] } );
+		await vi.advanceTimersByTimeAsync( 600 );
+
+		expect( api.savePreferences ).toHaveBeenCalledTimes( 2 );
+	} );
+} );

@@ -15,6 +15,7 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import { errorMessage, PER_PAGE } from '../components/rest';
+import { rowTickets } from '../components/row-tickets';
 import {
 	config,
 	fetchArticles,
@@ -105,9 +106,12 @@ mediumQuery?.addEventListener( 'change', ( event ) => {
 } );
 
 let preferencesTimer: ReturnType< typeof setTimeout > | undefined;
+let preferencesSaving: Promise< unknown > = Promise.resolve();
 let reloadAfterSave = false;
 let latestLoad = 0;
 let latestSelect = 0;
+let latestCounts = 0;
+const refreshTickets = rowTickets();
 
 /**
  * Whether a column is one of the defaults hidden on medium screens.
@@ -557,14 +561,15 @@ export const useArticlesStore = defineStore( 'licensioKbArticles', {
 		 * Change the shown columns or rows per page, and save them.
 		 *
 		 * Saved after a short pause so a run of checkbox clicks is one
-		 * request. A failed save only leaves the old preference stored.
+		 * request. A failed save only leaves the old preference stored. A
+		 * save waits for the one in flight, so an older one never lands last.
 		 *
 		 * The server fills the extension columns of the rows from the saved
 		 * columns, so turning one on saves straight away and then reloads
 		 * the page, to fetch its data.
 		 *
 		 * @since 1.0.0
-		 * @since 1.1.0 Saves at once and reloads when an extension column is turned on.
+		 * @since 1.1.0 Saves at once and reloads when an extension column is turned on, and waits for the save in flight.
 		 *
 		 * @param {Partial<ListPreferences>} preferences The changes.
 		 *
@@ -598,7 +603,12 @@ export const useArticlesStore = defineStore( 'licensioKbArticles', {
 
 					reloadAfterSave = false;
 
-					savePreferences( this.preferences )
+					const saved = preferencesSaving.then( () =>
+						savePreferences( this.preferences )
+					);
+
+					preferencesSaving = saved.catch( () => undefined );
+					saved
 						.then( () => ( reload ? this.load() : undefined ) )
 						.catch( () => undefined );
 				},
@@ -790,7 +800,9 @@ export const useArticlesStore = defineStore( 'licensioKbArticles', {
 		 *   loads again instead, so the rows, total and paging stay right.
 		 *
 		 * Like `load()`, it clears `error` first and never rejects: a failure
-		 * shows in `error`. An answer that a page load overtook is dropped.
+		 * shows in `error`. An answer that a page load overtook is dropped, and
+		 * so is a row, or the status counts, that a later refresh already
+		 * answered.
 		 *
 		 * @since 1.1.0
 		 *
@@ -813,14 +825,17 @@ export const useArticlesStore = defineStore( 'licensioKbArticles', {
 				return;
 			}
 
-			const ticket = latestLoad;
+			const ticket = {
+				list: latestLoad,
+				rows: refreshTickets.take( shown ),
+			};
 
 			this.error = '';
 
 			try {
 				const page = await fetchRows( this.filters, shown );
 
-				if ( ticket !== latestLoad ) {
+				if ( ticket.list !== latestLoad ) {
 					return;
 				}
 
@@ -829,10 +844,16 @@ export const useArticlesStore = defineStore( 'licensioKbArticles', {
 					return;
 				}
 
-				page.items.forEach( ( item ) => this.replaceItem( item ) );
-				this.counts = page.counts ?? this.counts;
+				refreshTickets
+					.current( page.items, ticket.rows )
+					.forEach( ( item ) => this.replaceItem( item ) );
+
+				if ( ticket.rows > latestCounts ) {
+					latestCounts = ticket.rows;
+					this.counts = page.counts ?? this.counts;
+				}
 			} catch ( error ) {
-				if ( ticket === latestLoad ) {
+				if ( ticket.list === latestLoad ) {
 					this.error = errorMessage( error );
 				}
 			}

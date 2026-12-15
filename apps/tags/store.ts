@@ -29,6 +29,7 @@
 
 import { defineStore } from 'pinia';
 import { errorMessage } from '../components/rest';
+import { rowTickets } from '../components/row-tickets';
 import { refreshIds, replaceRows } from '../components/term-extensions';
 import {
 	convertTags,
@@ -80,6 +81,9 @@ type UrlState = Pick<
  * The ID of the latest list request; older answers are dropped.
  */
 let latestRequest = 0;
+
+/** The latest refresh of each row; an older answer is dropped. */
+const refreshTickets = rowTickets();
 
 /**
  * The view the URL describes.
@@ -226,7 +230,8 @@ export const useTagsStore = defineStore( 'licensioKBTags', {
 		 *   rows, the total and the selection stay right.
 		 *
 		 * Like `load()`, it clears `error` first and never rejects: a failure
-		 * shows in `error`. An answer that a page load overtook is dropped.
+		 * shows in `error`. An answer that a page load overtook is dropped, and
+		 * so is a row that a later refresh already answered.
 		 *
 		 * @since 1.1.0
 		 *
@@ -246,14 +251,17 @@ export const useTagsStore = defineStore( 'licensioKBTags', {
 				return;
 			}
 
-			const request = latestRequest;
+			const request = {
+				list: latestRequest,
+				rows: refreshTickets.take( wanted ),
+			};
 
 			this.error = '';
 
 			try {
 				const fresh = await fetchTagsById( wanted );
 
-				if ( request !== latestRequest ) {
+				if ( request.list !== latestRequest ) {
 					return;
 				}
 
@@ -262,9 +270,12 @@ export const useTagsStore = defineStore( 'licensioKBTags', {
 					return;
 				}
 
-				this.items = replaceRows( this.items, fresh );
+				this.items = replaceRows(
+					this.items,
+					refreshTickets.current( fresh, request.rows )
+				);
 			} catch ( error ) {
-				if ( request === latestRequest ) {
+				if ( request.list === latestRequest ) {
 					this.error = errorMessage( error );
 				}
 			}
