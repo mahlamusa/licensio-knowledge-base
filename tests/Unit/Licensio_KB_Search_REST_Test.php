@@ -234,12 +234,16 @@ class Licensio_KB_Search_REST_Test extends Licensio_KB_Test_Case {
         );
         Functions\when( 'get_the_terms' )->justReturn(
             array(
-                (object) array(
-                    'term_id' => 12,
-                    'name'    => 'Getting started',
+                new WP_Term(
+                    array(
+                        'term_id'  => 12,
+                        'name'     => 'Getting started',
+                        'taxonomy' => Licensio_KB_Post_Types::TAXONOMY_CATEGORY,
+                    )
                 ),
             )
         );
+        Functions\when( 'get_ancestors' )->justReturn( array() );
         Functions\when( 'get_term_link' )->justReturn( 'https://example.test/docs-category/getting-started/' );
 
         $this->query      = new Licensio_KB_Recording_Search_Query();
@@ -427,6 +431,49 @@ class Licensio_KB_Search_REST_Test extends Licensio_KB_Test_Case {
         $this->assertSame( 'Getting started', $items[0]['category']['name'] );
         $this->assertStringContainsString( 'mark', $items[0]['snippet'] );
         $this->assertNotSame( '', $items[0]['excerpt'] );
+    }
+
+    /**
+     * A result names the same category as the article's breadcrumb.
+     *
+     * An article filed under a parent and its child shows the child, the
+     * deepest term, whichever order the terms come back in.
+     *
+     * @since 1.1.0
+     *
+     * @return void
+     */
+    public function test_a_result_names_the_breadcrumb_category() {
+        $parent = new WP_Term(
+            array(
+                'term_id'  => 12,
+                'name'     => 'Getting started',
+                'parent'   => 0,
+                'taxonomy' => Licensio_KB_Post_Types::TAXONOMY_CATEGORY,
+            )
+        );
+        $child  = new WP_Term(
+            array(
+                'term_id'  => 13,
+                'name'     => 'Activation',
+                'parent'   => 12,
+                'taxonomy' => Licensio_KB_Post_Types::TAXONOMY_CATEGORY,
+            )
+        );
+
+        Functions\when( 'get_the_terms' )->justReturn( array( $parent, $child ) );
+        Functions\when( 'get_ancestors' )->alias(
+            function ( $term_id ) {
+                return 13 === $term_id ? array( 12 ) : array();
+            }
+        );
+
+        $this->query->posts = array( $this->article() );
+
+        $items = $this->controller->get_items( $this->request() )->get_data();
+
+        $this->assertSame( 13, $items[0]['category']['id'] );
+        $this->assertSame( 'Activation', $items[0]['category']['name'] );
     }
 
     /**

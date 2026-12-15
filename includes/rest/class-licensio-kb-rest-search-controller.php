@@ -311,10 +311,11 @@ class Licensio_KB_REST_Search_Controller extends Licensio_KB_REST_Controller {
     /**
      * The category shown against a result.
      *
-     * The first assigned term wins, which for a hierarchical taxonomy listed in
-     * name order is stable enough for a result row and costs one query.
+     * The same category the article's breadcrumb goes through, so a result
+     * and the article it opens name the same one.
      *
      * @since 1.0.0
+     * @since 1.1.0 Uses the breadcrumb's category, the deepest one, instead of the first assigned.
      *
      * @param WP_Post $post The article.
      *
@@ -327,13 +328,12 @@ class Licensio_KB_REST_Search_Controller extends Licensio_KB_REST_Controller {
             'url'  => '',
         );
 
-        $terms = get_the_terms( $post, Licensio_KB_Post_Types::TAXONOMY_CATEGORY );
+        $term = Licensio_KB_Templates::primary_category( $post );
 
-        if ( is_wp_error( $terms ) || empty( $terms ) ) {
+        if ( null === $term ) {
             return $empty;
         }
 
-        $term = reset( $terms );
         $link = get_term_link( $term );
 
         return array(
