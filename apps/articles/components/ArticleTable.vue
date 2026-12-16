@@ -19,7 +19,7 @@
  * `ExtensionCell`; the sortable ones sort like core columns.
  *
  * @since 1.0.0
- * @since 1.1.0 Shows and sorts by the extension columns, and shows the extension row actions.
+ * @since 1.1.0 Shows and sorts by the extension columns, shows the extension row actions, and matches the title line height of WordPress 7.2.
  */
 
 import { computed, nextTick, ref } from 'vue';
@@ -660,8 +660,8 @@ const expandedKeys = computed( () =>
 
 <style scoped>
 /*
- * Core's title cell is 13px with a 1.3em line height, so the 14px title link
- * and the row actions under it sit on 16.9px lines, as on the Posts screen.
+ * Core's title cell is 13px with a 1.3 line height (unitless since WordPress
+ * 7.2), so the 14px title link sits on 18.2px lines, as on the Posts screen.
  * The gap under the title is core's 0.2em of its 14px title.
  */
 .lkb-title {
@@ -671,7 +671,7 @@ const expandedKeys = computed( () =>
 	gap: 6px;
 	margin-bottom: 2.8px;
 	font-size: 13px;
-	line-height: 1.3em;
+	line-height: 1.3;
 }
 
 /*
