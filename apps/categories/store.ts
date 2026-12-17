@@ -32,6 +32,7 @@ import {
 import { __ } from '../components/i18n';
 import { useConfirm } from '../components/confirm';
 import { errorMessage } from '../components/rest';
+import { rowTickets } from '../components/row-tickets';
 import {
 	REFRESH_MAX_IDS,
 	refreshIds,
@@ -172,6 +173,9 @@ export function applyMove(
  * must not put the old tree back when it resolves last.
  */
 let listTicket = 0;
+
+/** The newest answer applied to each row; an older answer is dropped. */
+const refreshTickets = rowTickets();
 
 interface State {
 	items: CategoryItem[];
@@ -364,7 +368,7 @@ export const useCategoriesStore = defineStore( 'licensioKBCategories', {
 		 *
 		 * Like `load()`, it clears `error` first and never rejects: a failure
 		 * shows in `error`. An answer that a load or a saved order overtook is
-		 * dropped.
+		 * dropped, and so is a row that a later refresh already answered.
 		 *
 		 * @since 1.1.0
 		 *
@@ -384,14 +388,17 @@ export const useCategoriesStore = defineStore( 'licensioKBCategories', {
 				return;
 			}
 
-			const ticket = listTicket;
+			const ticket = {
+				list: listTicket,
+				rows: refreshTickets.take(),
+			};
 
 			this.error = '';
 
 			try {
 				const fresh = await fetchCategoriesById( wanted );
 
-				if ( ticket !== listTicket ) {
+				if ( ticket.list !== listTicket ) {
 					return;
 				}
 
@@ -400,9 +407,12 @@ export const useCategoriesStore = defineStore( 'licensioKBCategories', {
 					return;
 				}
 
-				this.items = replaceRows( this.items, fresh );
+				this.items = replaceRows(
+					this.items,
+					refreshTickets.current( fresh, ticket.rows )
+				);
 			} catch ( error ) {
-				if ( ticket === listTicket ) {
+				if ( ticket.list === listTicket ) {
 					this.error = errorMessage( error );
 				}
 			}

@@ -22,6 +22,7 @@
  * @since 1.0.0 Covers the view block preview and finds cards by searching.
  * @since 1.0.0 Checks the Site Editor offers the view block in its inserter.
  * @since 1.0.0 Makes the article, category and tag its previews show.
+ * @since 1.1.0 Checks the marker lands in the inserted paragraph, as WordPress 7.2 keeps the focus above it.
  */
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -259,10 +260,13 @@ test.describe( 'Knowledge base block templates in the Site Editor', () => {
 
 		await canvas.locator( '[data-type="licensio-kb/view"]' ).click();
 		await page.keyboard.press( 'ControlOrMeta+Alt+Y' );
+
+		// Since WordPress 7.2 the focus stays on an editable container above
+		// the inserted paragraph, so check where the typing lands instead.
+		await page.keyboard.type( MARKER );
 		await expect(
 			canvas.locator( 'main [data-type="core/paragraph"]' ).first()
-		).toBeFocused();
-		await page.keyboard.type( MARKER );
+		).toHaveText( MARKER );
 
 		await page
 			.getByRole( 'button', { name: 'Save', exact: true } )
