@@ -82,7 +82,7 @@ type UrlState = Pick<
  */
 let latestRequest = 0;
 
-/** The latest refresh of each row; an older answer is dropped. */
+/** The newest answer applied to each row; an older answer is dropped. */
 const refreshTickets = rowTickets();
 
 /**
@@ -253,7 +253,7 @@ export const useTagsStore = defineStore( 'licensioKBTags', {
 
 			const request = {
 				list: latestRequest,
-				rows: refreshTickets.take( wanted ),
+				rows: refreshTickets.take(),
 			};
 
 			this.error = '';

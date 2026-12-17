@@ -174,7 +174,7 @@ export function applyMove(
  */
 let listTicket = 0;
 
-/** The latest refresh of each row; an older answer is dropped. */
+/** The newest answer applied to each row; an older answer is dropped. */
 const refreshTickets = rowTickets();
 
 interface State {
@@ -390,7 +390,7 @@ export const useCategoriesStore = defineStore( 'licensioKBCategories', {
 
 			const ticket = {
 				list: listTicket,
-				rows: refreshTickets.take( wanted ),
+				rows: refreshTickets.take(),
 			};
 
 			this.error = '';

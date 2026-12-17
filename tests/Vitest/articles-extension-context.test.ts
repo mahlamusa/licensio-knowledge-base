@@ -249,6 +249,28 @@ describe( 'refreshRows', () => {
 		expect( titles( store ) ).toEqual( [ 'One, newer' ] );
 	} );
 
+	it( 'keeps an older answer when the later refresh of the row fails', async () => {
+		const store = useArticlesStore();
+		let answer: ( value: ArticlePage ) => void = () => undefined;
+
+		store.items = [ item( 1, 'One' ) ];
+		vi.mocked( fetchRows )
+			.mockReturnValueOnce(
+				new Promise( ( resolve ) => {
+					answer = resolve;
+				} )
+			)
+			.mockRejectedValueOnce( new Error( 'Offline' ) );
+
+		const first = store.refreshRows( [ 1 ] );
+
+		await store.refreshRows( [ 1 ] );
+		answer( page( [ item( 1, 'One, older' ) ] ) );
+		await first;
+
+		expect( titles( store ) ).toEqual( [ 'One, older' ] );
+	} );
+
 	it( 'keeps both answers when two refreshes ask for different rows', async () => {
 		const store = useArticlesStore();
 		let answer: ( value: ArticlePage ) => void = () => undefined;

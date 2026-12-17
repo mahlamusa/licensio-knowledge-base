@@ -204,6 +204,25 @@ describe( 'saving preferences', () => {
 		expect( api.fetchArticles ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'sends the next save when the one in flight never answers', async () => {
+		const store = useArticlesStore();
+
+		api.savePreferences.mockReturnValueOnce(
+			new Promise( () => undefined )
+		);
+
+		store.setPreferences( { columns: [ 'author', 'date' ] } );
+		await vi.advanceTimersByTimeAsync( 600 );
+		store.setPreferences( { columns: [ 'author' ] } );
+		await vi.advanceTimersByTimeAsync( 600 );
+
+		expect( api.savePreferences ).toHaveBeenCalledTimes( 1 );
+
+		await vi.advanceTimersByTimeAsync( 10000 );
+
+		expect( api.savePreferences ).toHaveBeenCalledTimes( 2 );
+	} );
+
 	it( 'still sends the next save after one fails', async () => {
 		const store = useArticlesStore();
 

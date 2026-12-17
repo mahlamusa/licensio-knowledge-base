@@ -188,6 +188,28 @@ describe( 'the Categories store refresh', () => {
 			'One newer',
 		] );
 	} );
+
+	it( 'keeps an older answer when the later refresh of the row fails', async () => {
+		const store = useCategoriesStore();
+		let answer: ( items: CategoryItem[] ) => void = () => undefined;
+
+		store.items = [ category( 1, 'One' ) ];
+		categoriesApi.fetchCategoriesById
+			.mockReturnValueOnce(
+				new Promise( ( resolve ) => ( answer = resolve ) )
+			)
+			.mockRejectedValueOnce( new Error( 'Offline' ) );
+
+		const first = store.refresh( [ 1 ] );
+
+		await store.refresh( [ 1 ] );
+		answer( [ category( 1, 'One older' ) ] );
+		await first;
+
+		expect( store.items.map( ( item ) => item.name ) ).toEqual( [
+			'One older',
+		] );
+	} );
 } );
 
 describe( 'the Tags store refresh', () => {

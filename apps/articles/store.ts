@@ -51,6 +51,9 @@ export const BATCH_SIZE = 100;
 /** How long to wait before saving changed preferences, in ms. */
 const PREFERENCES_DELAY = 600;
 
+/** The longest a preferences save waits for the one before it, in ms. */
+const PREFERENCES_WAIT = 10000;
+
 /**
  * The progress and outcome of a bulk run.
  */
@@ -562,7 +565,8 @@ export const useArticlesStore = defineStore( 'licensioKbArticles', {
 		 *
 		 * Saved after a short pause so a run of checkbox clicks is one
 		 * request. A failed save only leaves the old preference stored. A
-		 * save waits for the one in flight, so an older one never lands last.
+		 * save waits for the one in flight, so an older one never lands last,
+		 * but only for a while, so a save that never answers blocks none.
 		 *
 		 * The server fills the extension columns of the rows from the saved
 		 * columns, so turning one on saves straight away and then reloads
@@ -603,9 +607,12 @@ export const useArticlesStore = defineStore( 'licensioKbArticles', {
 
 					reloadAfterSave = false;
 
-					const saved = preferencesSaving.then( () =>
-						savePreferences( this.preferences )
-					);
+					const saved = Promise.race( [
+						preferencesSaving,
+						new Promise( ( resolve ) =>
+							setTimeout( resolve, PREFERENCES_WAIT )
+						),
+					] ).then( () => savePreferences( this.preferences ) );
 
 					preferencesSaving = saved.catch( () => undefined );
 					saved
@@ -827,7 +834,7 @@ export const useArticlesStore = defineStore( 'licensioKbArticles', {
 
 			const ticket = {
 				list: latestLoad,
-				rows: refreshTickets.take( shown ),
+				rows: refreshTickets.take(),
 			};
 
 			this.error = '';
