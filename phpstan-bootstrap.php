@@ -9,7 +9,7 @@
  * @since   1.0.0
  */
 
-define( 'LICENSIO_KB_VERSION', '1.0.0' );
+define( 'LICENSIO_KB_VERSION', '1.1.0' );
 define( 'LICENSIO_KB_MIN_PHP', '7.4' );
 define( 'LICENSIO_KB_MIN_WP', '6.4' );
 define( 'LICENSIO_KB_PLUGIN_BASENAME', '' );

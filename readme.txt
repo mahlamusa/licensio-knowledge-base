@@ -4,7 +4,7 @@ Tags: knowledge base, documentation, faq, help center, docs
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -227,6 +227,15 @@ Included as PHP source in `libraries/`:
 
 == Changelog ==
 
+= 1.1.0 =
+* Extension API: add-on plugins can add columns, filters, bulk actions and row actions to the Articles app, and columns and row actions to the Categories and Tags apps. Includes a developer guide and an example extension.
+* FAQ block: a public entries() API for its questions, worked out once per request.
+* Search results name the same category as the article breadcrumb.
+* Overlapping row refreshes and column preference saves in the Articles, Categories and Tags apps now keep the newest result.
+* Users with only knowledge base capabilities who open the classic article list are sent to the Articles app instead of an error.
+* Sub-category links on category cards are styled like the article links and keep their spacing.
+* Tested up to WordPress 7.2. The Articles title matches the WordPress 7.2 list title.
+
 = 1.0.0 =
 * Initial release.
 * Knowledge base post type with category and tag taxonomies, category icons and term meta.
@@ -242,6 +251,9 @@ Included as PHP source in `libraries/`:
 * REST-backed settings screen with appearance, permalink, sidebar, search, feedback and privacy options.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds an extension API for the admin Articles, Categories and Tags lists, and fixes search result categories and overlapping list updates.
 
 = 1.0.0 =
 First public release.

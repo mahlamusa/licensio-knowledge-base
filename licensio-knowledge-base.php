@@ -3,7 +3,7 @@
  * Plugin Name: Licensio Knowledge Base
  * Plugin URI: https://github.com/mahlamusa/licensio-knowledge-base
  * Description: A fast, standalone WordPress knowledge base with block-first authoring, relevant search and privacy-safe analytics.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Lindeni Mahlalela
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -25,7 +25,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LICENSIO_KB_VERSION', '1.0.0' );
+define( 'LICENSIO_KB_VERSION', '1.1.0' );
 define( 'LICENSIO_KB_MIN_PHP', '7.4' );
 define( 'LICENSIO_KB_MIN_WP', '6.4' );
 define( 'LICENSIO_KB_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
